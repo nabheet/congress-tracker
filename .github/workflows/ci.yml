@@ -6,6 +6,7 @@ on:
     tags: ["v*"]
   pull_request:
     branches: [main]
+  merge_group:
 
 concurrency:
   # Cancels superseded PR runs only. Never cancel a push to main or a tag:
