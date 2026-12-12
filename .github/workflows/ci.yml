@@ -163,8 +163,9 @@ jobs:
         if: steps.meta.outputs.release_tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
         run: |
-          TAG="${{ steps.meta.outputs.release_tag }}"
+          TAG="$RELEASE_TAG"
           # Idempotent: skip if this tag already has a release (rerun, or a
           # manually created release won the race).
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
