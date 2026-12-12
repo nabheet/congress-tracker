@@ -12,10 +12,11 @@ concurrency:
   # Cancels superseded PR runs only. Never cancel a push to main or a tag:
   # cancellation kills the whole run, including `publish-image`, and a
   # half-finished publish leaves the image pushed without its GitHub release
-  # (or the reverse). github.head_ref is set only on pull_request events, so
-  # main pushes and tag pushes fall back to the unique run id and never cancel
-  # each other.
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  # (or the reverse). The PR number is set only on pull_request events, so main
+  # pushes and tag pushes fall back to the unique run id and never cancel each
+  # other. It is unique per PR, unlike github.head_ref, which two fork PRs can
+  # share.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -23,10 +24,10 @@ jobs:
     name: Lint & typecheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.6"
 
@@ -52,10 +53,10 @@ jobs:
     name: Test & coverage
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.6"
 
@@ -69,7 +70,7 @@ jobs:
     name: Build Docker image
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build image
         run: docker build -t congress-pull:ci .
@@ -86,7 +87,7 @@ jobs:
       contents: write
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Compute tags
         id: meta
@@ -145,14 +146,14 @@ jobs:
           echo "release_tag=${REL_TAG}"
 
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -162,8 +163,9 @@ jobs:
         if: steps.meta.outputs.release_tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
         run: |
-          TAG="${{ steps.meta.outputs.release_tag }}"
+          TAG="$RELEASE_TAG"
           # Idempotent: skip if this tag already has a release (rerun, or a
           # manually created release won the race).
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
