@@ -1,4 +1,4 @@
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 # tesseract — OCR fallback for scanned (image-only) House PTR PDFs.
 # --no-install-recommends drops language data, so add eng explicitly.
