@@ -10,7 +10,7 @@ dependencies = [
     "pdfminer.six==20260107",
     "Pillow==12.3.0",
     "pypdfium2==5.15.2",
-    "charset-normalizer==3.5.1",
+    "charset-normalizer==3.5.3",
     "cryptography==51.0.1",
     "cffi==2.1.1",
     "pycparser==3.12",
