@@ -20,15 +20,14 @@ DAYS_BACK=365 uv run python pull_congress.py
 START_DATE=2025-01-01 END_DATE=2026-12-31 uv run python pull_congress.py
 ```
 
-A quarterly backfill (every ~3 months) is a reasonable cadence.
-
 ## Backfilling stale House PTR comments
 
-House PTR PDF comments are joined across continuation lines by the parser. A
-deployed image predating the join logic stored truncated comments in `trades`
-(the `raw->>'comment'` JSONB field). The daily pull is idempotent and skips
-filings that already have trades, so simply redeploying does not heal those
-rows — they must be re-parsed explicitly.
+PDF (Portable Document Format) comments on House periodic transaction report
+(PTR) filings are joined across continuation lines by the parser. A deployed
+image predating the join logic stored truncated comments in `trades` (the
+`raw->>'comment'` JSONB (Postgres binary JSON) field). The daily pull is
+idempotent and skips filings that already have trades, so simply redeploying
+does not heal those rows — they must be re-parsed explicitly.
 
 ## When to use
 
@@ -105,5 +104,5 @@ Notes:
 
 Only after a parser change that alters comment extraction, or if another
 pre-join image is ever deployed. `REFRESH_HOUSE=1` makes the re-parse a
-single command; a quarterly refresh is an option if comment fidelity matters
+single command; a periodic refresh is an option if comment fidelity matters
 more than keeping `fetched_at` history.

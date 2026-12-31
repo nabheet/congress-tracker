@@ -12,13 +12,14 @@ a particular orchestrator. The script needs three things:
 `docker build -t congress-pull:latest .` builds an image based on
 `python:3.15-slim` that:
 
-- installs `tesseract-ocr` and `tesseract-ocr-eng` for scanned House PTR PDFs;
+- installs `tesseract-ocr` and `tesseract-ocr-eng` for scanned House periodic
+  transaction reports (PTRs) in Portable Document Format (PDF);
 - installs `uv` 0.13.6 and runs `uv sync --frozen --no-dev`;
 - copies `pull_congress.py`, `crontab`, and `migrations/`;
 - runs `supercronic /app/crontab` as the command.
 
-`crontab` schedules the pull daily at 08:00 UTC (04:00 Eastern, 01:00 Pacific),
-before Senate eFD business-hours load. Logs go to stdout.
+`crontab` schedules the pull daily at 08:00 UTC, before Senate electronic
+Financial Disclosure (eFD) business-hours load. Logs go to stdout.
 
 Deploy the image with plain `docker run`, Compose, Docker Swarm, Kubernetes, or
 a host cron running `uv run python pull_congress.py`. The script applies any new

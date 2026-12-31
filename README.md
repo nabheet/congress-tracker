@@ -39,10 +39,11 @@ newest parsed filing is older than `STALE_DAYS` (default `10`).
   filters, so the pull captures every PTR in the date window; paper filings are
   logged and skipped.
 - **House Clerk**: the bulk financial disclosure index (ZIP/XML) provides one
-  row per filing, and trade-level data is parsed from each PTR PDF's text layer.
-  Scanned image-only PDFs fall back to OCR with confidence tiers; low-confidence
-  OCR rows are logged and skipped. Two text layouts are handled: the common
-  amount-on-anchor-line form and a columnar variant.
+  row per filing, and trade-level data is parsed from the Portable Document
+  Format (PDF) text layer of each PTR. Scanned image-only PDFs fall back to OCR
+  with confidence tiers; low-confidence OCR rows are logged and skipped. Two
+  text layouts are handled: the common amount-on-anchor-line form and a
+  columnar variant.
 - **Idempotent pulls**: filings upsert by natural key, and re-runs skip filings
   that already have parsed trades. The container schedule runs one pull daily.
 
@@ -70,24 +71,16 @@ real environment variables win. `.env.example` documents every variable.
 ## Data coverage and backfills
 
 `DAYS_BACK` is a rolling window of Senate submission dates. Paper filings and
-late-published electronic filings can fall outside a short window, so run a
-wider idempotent pass periodically:
-
-```sh
-DAYS_BACK=365 uv run python pull_congress.py
-START_DATE=2025-01-01 END_DATE=2026-12-31 uv run python pull_congress.py
-```
-
-Force a full House re-parse with `REFRESH_HOUSE=1 uv run python pull_congress.py`.
-See [docs/backfill.md](docs/backfill.md) for wide-pull cadence, when a
-re-parse is needed, and the targeted single-filing alternative.
+late-published electronic filings can fall outside a short window. See
+[docs/backfill.md](docs/backfill.md) for wider idempotent pulls, House PTR
+re-parsing with `REFRESH_HOUSE=1`, and the targeted single-filing alternative.
 
 ## Schema and layout
 
 SQL migrations in `migrations/` apply in filename order and are tracked in the
 `schema_version` table. `migrations/001_init.sql` defines `filings` (natural
 key, one per disclosure) and `trades` (ticker, owner, transaction type, amount
-range, dates, raw JSONB payload).
+range, dates, raw JSONB (Postgres binary JSON) payload).
 
 ```text
 pull_congress.py   main script (fetch, parse, upsert)
@@ -103,9 +96,8 @@ docs/deploying.md  container build, runtime requirements, and deployment
 ## Adding a migration
 
 1. Create the next numbered file in `migrations/`, such as `003_<name>.sql`.
-2. Rebuild and redeploy the service (restarting the container is enough).
-3. The runner applies it once and records it in `schema_version`. Never edit an
-   applied migration.
+2. Rebuild and redeploy the service. The next scheduled or manual pull applies
+   it once and records it in `schema_version`. Never edit an applied migration.
 
 ## Deploying
 
