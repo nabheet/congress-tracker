@@ -1,4 +1,28 @@
-# Backfilling stale House PTR comments
+# Backfills
+
+## Wider Senate pulls
+
+`DAYS_BACK` is a rolling window of Senate submission dates to query on each
+run. A 30-day window keeps API request load low and catches most filings, which
+the Senate publishes electronically within days of submission. Two edge cases
+can fall outside a short window and would be missed permanently because the
+pull only re-queries the most recent `DAYS_BACK` days:
+
+- paper filings, which can take weeks to months to appear, and
+- late-published electronic filings, such as a senator who files near the
+  45-day deadline and the site publishes the filing a month or more later.
+
+Run a wider pass periodically to sweep up stragglers. It is idempotent because
+rows upsert by natural key, so re-pulling an overlapping range is safe:
+
+```sh
+DAYS_BACK=365 uv run python pull_congress.py
+START_DATE=2025-01-01 END_DATE=2026-12-31 uv run python pull_congress.py
+```
+
+A quarterly backfill (every ~3 months) is a reasonable cadence.
+
+## Backfilling stale House PTR comments
 
 House PTR PDF comments are joined across continuation lines by the parser. A
 deployed image predating the join logic stored truncated comments in `trades`
